@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard SAC & Ouvidoria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .tab-button.active { 
+            background: linear-gradient(135deg, #6C2B4B, #2E355C);
+            color: white;
+            box-shadow: 0 4px 12px rgba(108, 43, 75, 0.3);
+        }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 py-2">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <img src="https://drive.google.com/uc?export=view&id=1ncAxv_92ySkHEfZ3xMU_3uzzQNldTgra" 
+                         alt="Logo da Empresa" 
+                         class="h-8 w-auto border border-gray-200 rounded p-1 bg-white"
+                         onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
+                    <div id="fallback-logo" class="bg-gradient-to-r from-purple-800 to-indigo-800 p-1 rounded" style="display: none;">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900">Dashboard SAC 2025</h1>
+                        <p class="text-xs text-gray-600">Sistema de Controle de Manifestações</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="text-right">
+                        <p class="text-xs text-gray-600">Última atualização</p>
+                        <p class="text-xs font-semibold text-gray-900" id="lastUpdate"></p>
+                    </div>
+                    <button onclick="refreshData()" class="bg-purple-800 hover:bg-purple-900 text-white px-3 py-1 rounded text-xs transition-colors">
+                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        Atualizar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-2">
+        <!-- Navegação por Abas -->
+        <div class="bg-white rounded-lg shadow mb-3">
+            <div class="flex flex-wrap border-b border-gray-200">
+                <button onclick="showTab('overview')" class="tab-button active px-3 py-2 text-xs font-medium text-gray-600 hover:text-purple-800 border-b-2 border-transparent hover:border-purple-800 transition-all">
+                    📊 Visão Geral
+                </button>
+                <button onclick="showTab('performance')" class="tab-button px-3 py-2 text-xs font-medium text-gray-600 hover:text-purple-800 border-b-2 border-transparent hover:border-purple-800 transition-all">
+                    ⚡ Performance
+                </button>
+                <button onclick="showTab('reports')" class="tab-button px-3 py-2 text-xs font-medium text-gray-600 hover:text-purple-800 border-b-2 border-transparent hover:border-purple-800 transition-all">
+                    📄 Relatórios
+                </button>
+                <button onclick="showTab('management')" class="tab-button px-3 py-2 text-xs font-medium text-gray-600 hover:text-purple-800 border-b-2 border-transparent hover:border-purple-800 transition-all">
+                    ⚙️ Gestão
+                </button>
+            </div>
+        </div>
+
+        <!-- Aba: Visão Geral -->
+        <div id="overview" class="tab-content active">
+            <!-- Cards de Resumo -->
+            <div class="grid grid-cols-4 gap-3 mb-4">
+                <!-- Card Total de SACs -->
+                <div class="bg-white rounded-lg shadow border border-gray-100 p-3 card-hover">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 mb-1">Total de SACs</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalSACs">456</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="bg-purple-800 p-2 rounded-lg">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card No prazo -->
+                <div class="bg-white rounded-lg shadow border border-green-100 p-3 card-hover">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 mb-1">No prazo</p>
+                            <p class="text-2xl font-bold text-green-700" id="totalFinalizados">337</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="bg-green-500 p-2 rounded-lg">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Fora do prazo -->
+                <div class="bg-white rounded-lg shadow border border-red-100 p-3 card-hover">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 mb-1">Fora do prazo</p>
+                            <p class="text-2xl font-bold text-red-700" id="totalAtrasados">119</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="bg-red-500 p-2 rounded-lg">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Pendente -->
+                <div class="bg-white rounded-lg shadow border border-orange-100 p-3 card-hover">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 mb-1">Pendente</p>
+                            <p class="text-2xl font-bold text-orange-700" id="totalTratativa">0</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="bg-orange-500 p-2 rounded-lg">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Evolução -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-2">
+                <div class="bg-white rounded-lg shadow p-3">
+                    <h3 class="text-sm font-semibold text-gray-900 mb-3">Evolução Mensal</h3>
+                    <div style="height: 120px;">
+                        <canvas id="overviewChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-3 border-l-4 border-purple-800">
+                    <h4 class="text-sm font-bold text-gray-900 mb-3 flex items-center">
+                        <span class="bg-purple-100 text-purple-800 p-1 rounded mr-2">📊</span>
+                        Métricas Principais
+                    </h4>
+                    <div class="space-y-3">
+                        <div class="bg-green-50 rounded-lg p-2 border border-green-200">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-700">Taxa Resolução:</span>
+                                <span class="text-lg font-bold text-green-700" id="overallResolutionRate">73.9%</span>
+                            </div>
+                            <div class="w-full bg-green-200 rounded-full h-2 mt-1">
+                                <div class="bg-green-600 h-2 rounded-full" id="overallResolutionBar" style="width: 73.9%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-blue-50 rounded-lg p-2 border border-blue-200">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-700">Tempo Médio:</span>
+                                <span class="text-lg font-bold text-blue-700">1.0d</span>
+                            </div>
+                            <div class="w-full bg-blue-200 rounded-full h-2 mt-1">
+                                <div class="bg-blue-600 h-2 rounded-full" style="width: 95%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-orange-50 rounded-lg p-2 border border-orange-200">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-700">SLA:</span>
+                                <span class="text-lg font-bold text-orange-700" id="overallSLA">73.9%</span>
+                            </div>
+                            <div class="w-full bg-orange-200 rounded-full h-2 mt-1">
+                                <div class="bg-orange-600 h-2 rounded-full" id="overallSLABar" style="width: 73.9%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-3 border-l-4 border-purple-800">
+                    <h4 class="text-sm font-bold text-gray-900 mb-3 flex items-center">
+                        <span class="bg-purple-100 text-purple-800 p-1 rounded mr-2">🎯</span>
+                        Principais Motivos
+                    </h4>
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center p-2 bg-blue-50 rounded">
+                            <span class="text-sm font-medium text-gray-700">1º Agendamento:</span>
+                            <span class="text-lg font-bold text-blue-700 bg-blue-100 px-2 py-1 rounded">161</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-green-50 rounded">
+                            <span class="text-sm font-medium text-gray-700">2º CLAV:</span>
+                            <span class="text-lg font-bold text-green-700 bg-green-100 px-2 py-1 rounded">87</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-purple-50 rounded">
+                            <span class="text-sm font-medium text-gray-700">3º Resultado:</span>
+                            <span class="text-lg font-bold text-purple-800 bg-purple-100 px-2 py-1 rounded">66</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-indigo-50 rounded">
+                            <span class="text-sm font-medium text-gray-700">4º NPP:</span>
+                            <span class="text-lg font-bold text-indigo-700 bg-indigo-100 px-2 py-1 rounded">21</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-orange-50 rounded">
+                            <span class="text-sm font-medium text-gray-700">5º Autorização:</span>
+                            <span class="text-lg font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded">15</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aba: Performance -->
+        <div id="performance" class="tab-content">
+            <!-- Seletor de Mês -->
+            <div class="bg-white rounded-lg shadow p-3 mb-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-gray-900">📊 Performance por Período</h3>
+                    <div class="flex items-center space-x-2">
+                        <label class="text-xs text-gray-600">Selecionar mês:</label>
+                        <select id="monthSelector" onchange="updatePerformanceData()" class="border border-gray-300 rounded px-2 py-1 text-xs">
+                            <option value="2025-01">Janeiro 2025</option>
+                            <option value="2025-02">Fevereiro 2025</option>
+                            <option value="2025-03">Março 2025</option>
+                            <option value="2025-04">Abril 2025</option>
+                            <option value="2025-05" selected>Maio 2025</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cards Resumo do Mês -->
+            <div class="bg-white rounded-lg shadow p-3 mb-3">
+                <h4 class="text-sm font-semibold text-gray-900 mb-2">📊 Resumo do Mês Selecionado</h4>
+                <div class="grid grid-cols-4 gap-3">
+                    <div class="text-center p-2 bg-blue-50 rounded">
+                        <p class="text-lg font-bold text-blue-700" id="totalMes">73</p>
+                        <p class="text-xs text-gray-600">Total</p>
+                    </div>
+                    <div class="text-center p-2 bg-green-50 rounded">
+                        <p class="text-lg font-bold text-green-700" id="respondidosMes">37</p>
+                        <p class="text-xs text-gray-600">Respondidos</p>
+                    </div>
+                    <div class="text-center p-2 bg-red-50 rounded">
+                        <p class="text-lg font-bold text-red-700" id="atrasadosMes">36</p>
+                        <p class="text-xs text-gray-600">Atrasados</p>
+                    </div>
+                    <div class="text-center p-2 bg-orange-50 rounded">
+                        <p class="text-lg font-bold text-orange-700" id="tratativaMes">0</p>
+                        <p class="text-xs text-gray-600">Em Tratativa</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cards de Performance do Mês Selecionado -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-3 mb-4">
+                <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg shadow p-4 text-white">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-2">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">Performance Geral</span>
+                        </div>
+                        <p class="text-2xl font-bold" id="performanceGeral">51.3%</p>
+                        <p class="text-xs text-blue-100">Meta: 100%</p>
+                        <div class="w-full bg-blue-400 rounded-full h-2 mt-2">
+                            <div class="bg-white h-2 rounded-full transition-all duration-500" id="performanceGeralBar" style="width: 51.3%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-lg shadow p-4 text-white">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-2">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">Taxa Resolução</span>
+                        </div>
+                        <p class="text-2xl font-bold" id="taxaResolucao">51.3%</p>
+                        <p class="text-xs text-green-100">Meta: 100%</p>
+                        <div class="w-full bg-green-400 rounded-full h-2 mt-2">
+                            <div class="bg-white h-2 rounded-full transition-all duration-500" id="taxaResolucaoBar" style="width: 51.3%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg shadow p-4 text-white">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-2">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">Tempo Médio</span>
+                        </div>
+                        <p class="text-2xl font-bold" id="tempoMedio">2.1d</p>
+                        <p class="text-xs text-orange-100">Meta: 2.0d</p>
+                        <div class="w-full bg-orange-400 rounded-full h-2 mt-2">
+                            <div class="bg-white h-2 rounded-full transition-all duration-500" id="tempoMedioBar" style="width: 48%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg shadow p-4 text-white">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-2">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">SLA</span>
+                        </div>
+                        <p class="text-2xl font-bold" id="slaPercentual">62%</p>
+                        <p class="text-xs text-purple-100">Meta: 100%</p>
+                        <div class="w-full bg-purple-400 rounded-full h-2 mt-2">
+                            <div class="bg-white h-2 rounded-full transition-all duration-500" id="slaPercentualBar" style="width: 62%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficos de Performance -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div class="bg-white rounded-lg shadow p-3 card-hover">
+                    <h3 class="text-sm font-semibold text-gray-900 mb-3">📈 Evolução Diária - <span id="selectedMonthTitle">Maio 2025</span></h3>
+                    <div style="height: 200px;">
+                        <canvas id="monthlyDetailChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-3 card-hover">
+                    <h3 class="text-sm font-semibold text-gray-900 mb-3">🎯 Comparativo com Metas</h3>
+                    <div style="height: 200px;">
+                        <canvas id="goalsComparisonChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aba: Relatórios -->
+        <div id="reports" class="tab-content">
+            <!-- Filtros de Relatório -->
+            <div class="bg-white rounded-lg shadow p-4 mb-4">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <span class="bg-purple-100 text-purple-800 p-2 rounded-lg mr-3">📊</span>
+                    Gerador de Relatórios Excel
+                </h3>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-2">Período:</label>
+                        <select id="reportPeriod" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            <option value="current-month">Mês Atual</option>
+                            <option value="last-month">Mês Anterior</option>
+                            <option value="last-3-months">Últimos 3 Meses</option>
+                            <option value="year-to-date">Ano até Agora</option>
+                            <option value="custom">Período Personalizado</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-2">Status:</label>
+                        <select id="reportStatus" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            <option value="all">Todos os Status</option>
+                            <option value="Finalizado">Apenas Finalizados</option>
+                            <option value="Atrasado">Apenas Atrasados</option>
+                            <option value="Pendente">Apenas Pendentes</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-2">Tipo:</label>
+                        <select id="reportType" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            <option value="all">Todos os Tipos</option>
+                            <option value="AGENDAMENTO">Agendamento</option>
+                            <option value="RESULTADO">Resultado</option>
+                            <option value="ATENDIMENTO CLAV">Atendimento CLAV</option>
+                            <option value="AUTORIZAÇÃO">Autorização</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-2">Formato:</label>
+                        <select id="reportFormat" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            <option value="detailed">Relatório Detalhado</option>
+                            <option value="summary">Resumo Executivo</option>
+                            <option value="performance">Análise de Performance</option>
+                            <option value="sla">Relatório SLA</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Período Personalizado -->
+                <div id="customPeriod" class="grid grid-cols-2 gap-4 mb-4" style="display: none;">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-2">Data Inicial:</label>
+                        <input type="date" id="startDate" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-2">Data Final:</label>
+                        <input type="date" id="endDate" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                </div>
+                
+                <!-- Botões de Ação -->
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-gray-600">
+                        <span id="reportPreview">Selecione os filtros para visualizar o preview</span>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="previewReport()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                            👁️ Visualizar
+                        </button>
+                        <button onclick="generateExcelReport()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+                            📊 Gerar Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Relatórios Rápidos -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-4">
+                <div class="bg-white rounded-lg shadow p-4 card-hover border-l-4 border-blue-500">
+                    <h4 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                        <span class="bg-blue-100 text-blue-800 p-1 rounded mr-2">📈</span>
+                        Relatórios Rápidos
+                    </h4>
+                    <div class="space-y-2">
+                        <button onclick="quickReport('today')" class="w-full text-left text-sm p-2 hover:bg-blue-50 rounded border border-blue-200 transition-colors">
+                            📅 SACs de Hoje
+                        </button>
+                        <button onclick="quickReport('week')" class="w-full text-left text-sm p-2 hover:bg-blue-50 rounded border border-blue-200 transition-colors">
+                            📊 Semana Atual
+                        </button>
+                        <button onclick="quickReport('overdue')" class="w-full text-left text-sm p-2 hover:bg-red-50 rounded border border-red-200 transition-colors">
+                            ⚠️ SACs Atrasados
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow p-4 card-hover border-l-4 border-green-500">
+                    <h4 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                        <span class="bg-green-100 text-green-800 p-1 rounded mr-2">📋</span>
+                        Estatísticas Atuais
+                    </h4>
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center p-2 bg-green-50 rounded">
+                            <span class="text-sm text-gray-700">Total Geral:</span>
+                            <span class="text-lg font-bold text-green-700" id="reportTotalSACs">456</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-blue-50 rounded">
+                            <span class="text-sm text-gray-700">Finalizados:</span>
+                            <span class="text-lg font-bold text-blue-700" id="reportFinalizados">337</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-red-50 rounded">
+                            <span class="text-sm text-gray-700">Atrasados:</span>
+                            <span class="text-lg font-bold text-red-700" id="reportAtrasados">119</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow p-4 card-hover border-l-4 border-purple-500 col-span-2">
+                    <h4 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                        <span class="bg-purple-100 text-purple-800 p-1 rounded mr-2">📋</span>
+                        Últimos SACs Registrados
+                    </h4>
+                    <div class="space-y-2 text-sm" id="recentSACsDetailed">
+                        <div class="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div>
+                                <span class="font-medium text-gray-900">83657</span>
+                                <span class="text-gray-600">- IVAN LUIS ROQUE</span>
+                            </div>
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Finalizado</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div>
+                                <span class="font-medium text-gray-900">83642</span>
+                                <span class="text-gray-600">- ELIANA THEODORA DA SILVA</span>
+                            </div>
+                            <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Atrasado</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div>
+                                <span class="font-medium text-gray-900">83637</span>
+                                <span class="text-gray-600">- SHEYLA FERREIRA DE LAVOR</span>
+                            </div>
+                            <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Atrasado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Preview do Relatório -->
+            <div id="reportPreviewSection" class="bg-white rounded-lg shadow p-4" style="display: none;">
+                <h4 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <span class="bg-gray-100 text-gray-800 p-2 rounded-lg mr-3">👁️</span>
+                    Preview do Relatório
+                </h4>
+                <div id="reportPreviewContent" class="overflow-x-auto">
+                    <!-- Conteúdo do preview será inserido aqui -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Aba: Gestão -->
+        <div id="management" class="tab-content">
+            <!-- Filtros -->
+            <div class="bg-white rounded-lg shadow p-3 mb-3">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-semibold text-gray-900">🔍 Filtros e Ações</h3>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-gray-600">Total: <span id="totalFilteredSACs" class="font-bold text-purple-800">0</span> SACs</span>
+                        <button onclick="exportFilteredData()" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-xs">
+                            📊 Exportar
+                        </button>
+                        <button onclick="newSAC()" class="bg-purple-800 hover:bg-purple-900 text-white px-3 py-1 rounded text-xs">
+                            ➕ Novo SAC
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-5 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-600 block mb-1">Mês:</label>
+                        <select id="filterMonth" onchange="applyFilters()" class="w-full border border-gray-300 rounded px-2 py-1 text-xs">
+                            <option value="">Todos</option>
+                            <option value="2025-01">Janeiro 2025</option>
+                            <option value="2025-02">Fevereiro 2025</option>
+                            <option value="2025-03">Março 2025</option>
+                            <option value="2025-04">Abril 2025</option>
+                            <option value="2025-05" selected>Maio 2025</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs text-gray-600 block mb-1">Status:</label>
+                        <div class="border border-gray-300 rounded px-2 py-1 text-xs bg-white max-h-20 overflow-y-auto">
+                            <label class="flex items-center space-x-1 py-0.5">
+                                <input type="checkbox" id="statusAll" onchange="toggleAllStatus()" checked class="text-xs">
+                                <span>Todos</span>
+                            </label>
+                            <label class="flex items-center space-x-1 py-0.5">
+                                <input type="checkbox" class="status-filter text-xs" value="Finalizado" onchange="updateStatusFilter()">
+                                <span>Finalizado</span>
+                            </label>
+                            <label class="flex items-center space-x-1 py-0.5">
+                                <input type="checkbox" class="status-filter text-xs" value="Atrasado" onchange="updateStatusFilter()">
+                                <span>Atrasado</span>
+                            </label>
+                            <label class="flex items-center space-x-1 py-0.5">
+                                <input type="checkbox" class="status-filter text-xs" value="Pendente" onchange="updateStatusFilter()">
+                                <span>Pendente</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs text-gray-600 block mb-1">Tipo:</label>
+                        <select id="filterType" onchange="applyFilters()" class="w-full border border-gray-300 rounded px-2 py-1 text-xs">
+                            <option value="">Todos</option>
+                            <option value="AGENDAMENTO">Agendamento</option>
+                            <option value="RESULTADO">Resultado</option>
+                            <option value="ATENDIMENTO CLAV">Atendimento CLAV</option>
+                            <option value="AUTORIZAÇÃO">Autorização</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs text-gray-600 block mb-1">Buscar ID SAC:</label>
+                        <input type="text" id="filterSacId" onkeyup="applyFilters()" placeholder="ID do SAC..." class="w-full border border-gray-300 rounded px-2 py-1 text-xs">
+                    </div>
+                    
+                    <div class="flex items-end">
+                        <button onclick="clearFilters()" class="w-full bg-gray-500 hover:bg-gray-600 text-white px-2 py-1 rounded text-xs">
+                            🗑️ Limpar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de SACs -->
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('id')">
+                                    ID SAC
+                                    <span id="sortIcon-id" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('cliente')">
+                                    Cliente
+                                    <span id="sortIcon-cliente" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('tipo')">
+                                    Tipo
+                                    <span id="sortIcon-tipo" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('data')">
+                                    Abertura
+                                    <span id="sortIcon-data" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('prazo')">
+                                    Prazo
+                                    <span id="sortIcon-prazo" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('parecer')">
+                                    Parecer
+                                    <span id="sortIcon-parecer" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('status')">
+                                    Status
+                                    <span id="sortIcon-status" class="ml-1">↕️</span>
+                                </th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Ações
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="sacsTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Dados serão inseridos aqui via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Paginação -->
+                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between border-t border-gray-200">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-gray-700">Mostrar:</span>
+                        <select id="itemsPerPage" onchange="updatePagination()" class="border border-gray-300 rounded px-2 py-1 text-xs">
+                            <option value="25">25</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span class="text-xs text-gray-700">por página</span>
+                    </div>
+                    
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-gray-700" id="paginationInfo">Mostrando 1-30 de 30</span>
+                        <div class="flex space-x-1">
+                            <button onclick="previousPage()" id="prevBtn" class="px-2 py-1 text-xs bg-gray-200 hover:bg-gray-300 rounded disabled:opacity-50">
+                                ← Anterior
+                            </button>
+                            <div id="pageNumbers" class="flex space-x-1">
+                                <!-- Números das páginas serão inseridos aqui -->
+                            </div>
+                            <button onclick="nextPage()" id="nextBtn" class="px-2 py-1 text-xs bg-gray-200 hover:bg-gray-300 rounded disabled:opacity-50">
+                                Próxima →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis globais
+        let currentPage = 1;
+        let itemsPerPage = 50;
+        let filteredData = [];
+        let sortColumn = '';
+        let sortDirection = 'asc';
+        let currentTab = 'overview';
+
+        // Função para gerar dados completos dos SACs
+        function generateSACData() {
+            const data = [];
+            let currentId = 70000;
+            
+            const nomes = [
+                'MARIA SILVA SANTOS', 'JOÃO CARLOS OLIVEIRA', 'ANA PAULA COSTA', 'CARLOS EDUARDO LIMA',
+                'FERNANDA ROCHA PEREIRA', 'RICARDO ALVES SOUZA', 'JULIANA MARTINS ROCHA', 'PAULO HENRIQUE DIAS',
+                'LUCIANA FERREIRA GOMES', 'MARCOS ANTONIO SILVA', 'PATRICIA HELENA COSTA', 'ROBERTO CARLOS LIMA',
+                'SANDRA MARIA SANTOS', 'ANTONIO JOSE PEREIRA', 'CLAUDIA REGINA ALVES', 'EDUARDO SILVA ROCHA',
+                'FABIANA COSTA DIAS', 'GUSTAVO HENRIQUE LIMA', 'HELENA MARIA GOMES', 'IGOR SANTOS SILVA',
+                'JESSICA ALVES COSTA', 'KLEBER PEREIRA ROCHA', 'LARISSA DIAS LIMA', 'MAURICIO GOMES SANTOS',
+                'NATALIA SILVA COSTA', 'OTAVIO ROCHA ALVES', 'PRISCILA LIMA PEREIRA', 'QUIRINO COSTA DIAS',
+                'RAFAELA SANTOS GOMES', 'SERGIO ALVES SILVA', 'TATIANA ROCHA COSTA', 'ULISSES LIMA PEREIRA',
+                'VANESSA DIAS SANTOS', 'WAGNER GOMES ALVES', 'XIMENA COSTA ROCHA', 'YURI SILVA LIMA',
+                'ZILDA PEREIRA DIAS', 'ALBERTO MACHADO SILVA', 'BEATRIZ SANTOS COSTA', 'CARLOS FERREIRA LIMA',
+                'DANIELA ROCHA PEREIRA', 'EDUARDO GOMES ALVES', 'FERNANDA DIAS SANTOS', 'GABRIEL COSTA SILVA',
+                'HELENA LIMA ROCHA', 'IVAN PEREIRA GOMES', 'JULIA ALVES DIAS', 'KEVIN SANTOS COSTA',
+                'LARISSA SILVA LIMA', 'MARCOS ROCHA PEREIRA', 'NATASHA GOMES ALVES', 'OSCAR DIAS SANTOS'
+            ];
+            
+            const tipos = ['AGENDAMENTO', 'RESULTADO', 'ATENDIMENTO CLAV', 'AUTORIZAÇÃO'];
+            
+            // Janeiro 2025 - 100 SACs (80 finalizados, 20 atrasados)
+            for (let i = 0; i < 100; i++) {
+                const status = i < 80 ? 'Finalizado' : 'Atrasado';
+                const day = Math.floor(Math.random() * 31) + 1;
+                const dataStr = `2025-01-${day.toString().padStart(2, '0')}`;
+                const prazoDate = new Date(dataStr);
+                prazoDate.setDate(prazoDate.getDate() + 2);
+                const prazoStr = prazoDate.toISOString().split('T')[0];
+                
+                data.push({
+                    id: (currentId++).toString(),
+                    cliente: nomes[i % nomes.length],
+                    tipo: tipos[Math.floor(Math.random() * tipos.length)],
+                    departamento: 'geral',
+                    status: status,
+                    data: dataStr,
+                    prazo: prazoStr,
+                    parecer: status === 'Finalizado' ? prazoStr : null
+                });
+            }
+            
+            // Fevereiro 2025 - 85 SACs (65 finalizados, 20 atrasados)
+            for (let i = 0; i < 85; i++) {
+                const status = i < 65 ? 'Finalizado' : 'Atrasado';
+                const day = Math.floor(Math.random() * 28) + 1;
+                const dataStr = `2025-02-${day.toString().padStart(2, '0')}`;
+                const prazoDate = new Date(dataStr);
+                prazoDate.setDate(prazoDate.getDate() + 2);
+                const prazoStr = prazoDate.toISOString().split('T')[0];
+                
+                data.push({
+                    id: (currentId++).toString(),
+                    cliente: nomes[i % nomes.length],
+                    tipo: tipos[Math.floor(Math.random() * tipos.length)],
+                    departamento: 'geral',
+                    status: status,
+                    data: dataStr,
+                    prazo: prazoStr,
+                    parecer: status === 'Finalizado' ? prazoStr : null
+                });
+            }
+            
+            // Março 2025 - 90 SACs (70 finalizados, 20 atrasados)
+            for (let i = 0; i < 90; i++) {
+                const status = i < 70 ? 'Finalizado' : 'Atrasado';
+                const day = Math.floor(Math.random() * 31) + 1;
+                const dataStr = `2025-03-${day.toString().padStart(2, '0')}`;
+                const prazoDate = new Date(dataStr);
+                prazoDate.setDate(prazoDate.getDate() + 2);
+                const prazoStr = prazoDate.toISOString().split('T')[0];
+                
+                data.push({
+                    id: (currentId++).toString(),
+                    cliente: nomes[i % nomes.length],
+                    tipo: tipos[Math.floor(Math.random() * tipos.length)],
+                    departamento: 'geral',
+                    status: status,
+                    data: dataStr,
+                    prazo: prazoStr,
+                    parecer: status === 'Finalizado' ? prazoStr : null
+                });
+            }
+            
+            // Abril 2025 - 108 SACs (85 finalizados, 23 atrasados)
+            for (let i = 0; i < 108; i++) {
+                const status = i < 85 ? 'Finalizado' : 'Atrasado';
+                const day = Math.floor(Math.random() * 30) + 1;
+                const dataStr = `2025-04-${day.toString().padStart(2, '0')}`;
+                const prazoDate = new Date(dataStr);
+                prazoDate.setDate(prazoDate.getDate() + 2);
+                const prazoStr = prazoDate.toISOString().split('T')[0];
+                
+                data.push({
+                    id: (currentId++).toString(),
+                    cliente: nomes[i % nomes.length],
+                    tipo: tipos[Math.floor(Math.random() * tipos.length)],
+                    departamento: 'geral',
+                    status: status,
+                    data: dataStr,
+                    prazo: prazoStr,
+                    parecer: status === 'Finalizado' ? prazoStr : null
+                });
+            }
+            
+            // Maio 2025 - 73 SACs (37 finalizados, 36 atrasados)
+            for (let i = 0; i < 73; i++) {
+                const status = i < 37 ? 'Finalizado' : 'Atrasado';
+                const day = Math.floor(Math.random() * 31) + 1;
+                const dataStr = `2025-05-${day.toString().padStart(2, '0')}`;
+                const prazoDate = new Date(dataStr);
+                prazoDate.setDate(prazoDate.getDate() + 2);
+                const prazoStr = prazoDate.toISOString().split('T')[0];
+                
+                data.push({
+                    id: (currentId++).toString(),
+                    cliente: nomes[i % nomes.length],
+                    tipo: tipos[Math.floor(Math.random() * tipos.length)],
+                    departamento: 'geral',
+                    status: status,
+                    data: dataStr,
+                    prazo: prazoStr,
+                    parecer: status === 'Finalizado' ? prazoStr : null
+                });
+            }
+            
+            // Adicionar alguns SACs específicos mencionados
+            data.push(
+                {id: '83657', cliente: 'IVAN LUIS ROQUE', tipo: 'RESULTADO', departamento: 'resultado', status: 'Finalizado', data: '2025-05-22', prazo: '2025-05-24', parecer: '2025-05-23'},
+                {id: '83642', cliente: 'ELIANA THEODORA DA SILVA', tipo: 'RESULTADO', departamento: 'resultado', status: 'Atrasado', data: '2025-05-15', prazo: '2025-05-17', parecer: null},
+                {id: '83637', cliente: 'SHEYLA FERREIRA DE LAVOR', tipo: 'ATENDIMENTO CLAV', departamento: 'clav', status: 'Atrasado', data: '2025-05-15', prazo: '2025-05-17', parecer: null}
+            );
+            
+            return data;
+        }
+
+        // Dados completos dos SACs
+        const manifestacoes = generateSACData();
+
+        // Função para mostrar abas
+        function showTab(tabName) {
+            // Remove active de todas as abas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Ativa a aba selecionada
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            currentTab = tabName;
+            
+            // Inicializa dados específicos da aba
+            if (tabName === 'performance') {
+                updatePerformanceData();
+            } else if (tabName === 'management') {
+                applyFilters();
+            }
+        }
+
+        // Função para atualizar horário
+        function updateLastUpdate() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('pt-BR', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            document.getElementById('lastUpdate').textContent = timeString;
+        }
+
+        // Função para refresh dos dados
+        function refreshData() {
+            updateLastUpdate();
+            updateDashboardData();
+            updateReportStats();
+            
+            if (currentTab === 'performance') {
+                updatePerformanceData();
+            } else if (currentTab === 'management') {
+                applyFilters();
+            }
+            
+            // Atualizar gráficos se necessário
+            if (currentTab === 'overview') {
+                // Recriar gráficos com dados atualizados
+                setTimeout(() => {
+                    initCharts();
+                }, 100);
+            }
+            
+            showNotification('Dados atualizados com sucesso!', 'success');
+        }
+
+        // Função para atualizar dados do dashboard
+        function updateDashboardData() {
+            const total = manifestacoes.length;
+            const finalizados = manifestacoes.filter(m => m.status === 'Finalizado').length;
+            const atrasados = manifestacoes.filter(m => m.status === 'Atrasado').length;
+            const pendentes = manifestacoes.filter(m => m.status === 'Pendente').length;
+
+            document.getElementById('totalSACs').textContent = total;
+            document.getElementById('totalFinalizados').textContent = finalizados;
+            document.getElementById('totalAtrasados').textContent = atrasados;
+            document.getElementById('totalTratativa').textContent = pendentes;
+
+            // Atualizar métricas
+            const resolutionRate = ((finalizados / total) * 100).toFixed(1);
+            document.getElementById('overallResolutionRate').textContent = resolutionRate + '%';
+            document.getElementById('overallResolutionBar').style.width = resolutionRate + '%';
+            document.getElementById('overallSLA').textContent = resolutionRate + '%';
+            document.getElementById('overallSLABar').style.width = resolutionRate + '%';
+        }
+
+        // Função para atualizar dados de performance
+        function updatePerformanceData() {
+            const selectedMonth = document.getElementById('monthSelector').value;
+            const monthData = manifestacoes.filter(m => m.data.startsWith(selectedMonth));
+            
+            const total = monthData.length;
+            const respondidos = monthData.filter(m => m.status === 'Finalizado').length;
+            const atrasados = monthData.filter(m => m.status === 'Atrasado').length;
+            const tratativa = monthData.filter(m => m.status === 'Pendente').length;
+
+            document.getElementById('totalMes').textContent = total;
+            document.getElementById('respondidosMes').textContent = respondidos;
+            document.getElementById('atrasadosMes').textContent = atrasados;
+            document.getElementById('tratativaMes').textContent = tratativa;
+
+            // Atualizar performance
+            const performance = total > 0 ? ((respondidos / total) * 100).toFixed(1) : 0;
+            document.getElementById('performanceGeral').textContent = performance + '%';
+            document.getElementById('performanceGeralBar').style.width = performance + '%';
+            document.getElementById('taxaResolucao').textContent = performance + '%';
+            document.getElementById('taxaResolucaoBar').style.width = performance + '%';
+
+            // Atualizar título do mês
+            const monthNames = {
+                '2025-01': 'Janeiro 2025',
+                '2025-02': 'Fevereiro 2025',
+                '2025-03': 'Março 2025',
+                '2025-04': 'Abril 2025',
+                '2025-05': 'Maio 2025'
+            };
+            document.getElementById('selectedMonthTitle').textContent = monthNames[selectedMonth] || selectedMonth;
+        }
+
+        // Funções de filtro para gestão
+        function applyFilters() {
+            const monthFilter = document.getElementById('filterMonth').value;
+            const typeFilter = document.getElementById('filterType').value;
+            const sacIdFilter = document.getElementById('filterSacId').value.toLowerCase();
+            
+            // Obter status selecionados
+            const statusFilters = [];
+            document.querySelectorAll('.status-filter:checked').forEach(checkbox => {
+                statusFilters.push(checkbox.value);
+            });
+
+            filteredData = manifestacoes.filter(m => {
+                let matches = true;
+                
+                if (monthFilter && !m.data.startsWith(monthFilter)) matches = false;
+                if (typeFilter && m.tipo !== typeFilter) matches = false;
+                if (sacIdFilter && !m.id.toLowerCase().includes(sacIdFilter)) matches = false;
+                if (statusFilters.length > 0 && !statusFilters.includes(m.status)) matches = false;
+                
+                return matches;
+            });
+
+            document.getElementById('totalFilteredSACs').textContent = filteredData.length;
+            currentPage = 1;
+            updateTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('filterMonth').value = '';
+            document.getElementById('filterType').value = '';
+            document.getElementById('filterSacId').value = '';
+            document.getElementById('statusAll').checked = true;
+            document.querySelectorAll('.status-filter').forEach(cb => cb.checked = false);
+            applyFilters();
+        }
+
+        function toggleAllStatus() {
+            const allChecked = document.getElementById('statusAll').checked;
+            document.querySelectorAll('.status-filter').forEach(cb => {
+                cb.checked = !allChecked;
+            });
+            updateStatusFilter();
+        }
+
+        function updateStatusFilter() {
+            const anyChecked = document.querySelectorAll('.status-filter:checked').length > 0;
+            document.getElementById('statusAll').checked = !anyChecked;
+            applyFilters();
+        }
+
+        // Funções de paginação
+        function updateTable() {
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + parseInt(itemsPerPage);
+            const pageData = filteredData.slice(startIndex, endIndex);
+
+            const tbody = document.getElementById('sacsTableBody');
+            tbody.innerHTML = '';
+
+            pageData.forEach(sac => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                const statusClass = sac.status === 'Finalizado' ? 'bg-green-100 text-green-800' :
+                                   sac.status === 'Atrasado' ? 'bg-red-100 text-red-800' :
+                                   'bg-orange-100 text-orange-800';
+
+                row.innerHTML = `
+                    <td class="px-3 py-2 text-xs text-gray-900">${sac.id}</td>
+                    <td class="px-3 py-2 text-xs text-gray-900">${sac.cliente}</td>
+                    <td class="px-3 py-2 text-xs text-gray-600">${sac.tipo}</td>
+                    <td class="px-3 py-2 text-xs text-gray-600">${new Date(sac.data).toLocaleDateString('pt-BR')}</td>
+                    <td class="px-3 py-2 text-xs text-gray-600">${new Date(sac.prazo).toLocaleDateString('pt-BR')}</td>
+                    <td class="px-3 py-2 text-xs text-gray-600">${sac.parecer ? new Date(sac.parecer).toLocaleDateString('pt-BR') : '-'}</td>
+                    <td class="px-3 py-2">
+                        <span class="px-2 py-1 text-xs rounded-full ${statusClass}">${sac.status}</span>
+                    </td>
+                    <td class="px-3 py-2">
+                        <button onclick="viewSAC('${sac.id}')" class="text-purple-800 hover:text-purple-900 text-xs mr-2">Ver</button>
+                        <button onclick="editSAC('${sac.id}')" class="text-blue-600 hover:text-blue-800 text-xs">Editar</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            updatePaginationInfo();
+        }
+
+        function updatePaginationInfo() {
+            const startIndex = (currentPage - 1) * itemsPerPage + 1;
+            const endIndex = Math.min(currentPage * itemsPerPage, filteredData.length);
+            const total = filteredData.length;
+            
+            document.getElementById('paginationInfo').textContent = 
+                `Mostrando ${startIndex}-${endIndex} de ${total}`;
+            
+            // Atualizar botões
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            const totalPages = Math.ceil(total / itemsPerPage);
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+            
+            // Gerar números das páginas
+            const pageNumbers = document.getElementById('pageNumbers');
+            pageNumbers.innerHTML = '';
+            
+            for (let i = 1; i <= Math.min(totalPages, 5); i++) {
+                const btn = document.createElement('button');
+                btn.textContent = i;
+                btn.className = `px-2 py-1 text-xs rounded ${i === currentPage ? 'bg-purple-800 text-white' : 'bg-gray-200 hover:bg-gray-300'}`;
+                btn.onclick = () => goToPage(i);
+                pageNumbers.appendChild(btn);
+            }
+        }
+
+        function updatePagination() {
+            itemsPerPage = parseInt(document.getElementById('itemsPerPage').value);
+            currentPage = 1;
+            updateTable();
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                updateTable();
+            }
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                updateTable();
+            }
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            updateTable();
+        }
+
+        // Funções de ação
+        function viewSAC(id) {
+            alert(`Visualizando SAC ${id}`);
+        }
+
+        function editSAC(id) {
+            alert(`Editando SAC ${id}`);
+        }
+
+        function newSAC() {
+            showNewSACModal();
+        }
+
+        function showNewSACModal() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">➕ Novo SAC</h3>
+                        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <form id="newSACForm" onsubmit="createNewSAC(event)">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Cliente:</label>
+                                <input type="text" id="newCliente" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="Nome completo do cliente">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Tipo:</label>
+                                <select id="newTipo" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="AGENDAMENTO">Agendamento</option>
+                                    <option value="RESULTADO">Resultado</option>
+                                    <option value="ATENDIMENTO CLAV">Atendimento CLAV</option>
+                                    <option value="AUTORIZAÇÃO">Autorização</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Data de Abertura:</label>
+                                <input type="date" id="newData" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Status:</label>
+                                <select id="newStatus" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                    <option value="">Selecione o status</option>
+                                    <option value="Pendente">Pendente</option>
+                                    <option value="Finalizado">Finalizado</option>
+                                    <option value="Atrasado">Atrasado</option>
+                                </select>
+                            </div>
+                            
+                            <div id="parecerDiv" style="display: none;">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Data do Parecer:</label>
+                                <input type="date" id="newParecer" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            </div>
+                        </div>
+                        
+                        <div class="flex space-x-3 mt-6">
+                            <button type="button" onclick="closeModal()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="flex-1 bg-purple-800 hover:bg-purple-900 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                                ➕ Criar SAC
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // Definir data atual como padrão
+            document.getElementById('newData').value = new Date().toISOString().split('T')[0];
+            
+            // Event listener para mostrar/ocultar campo de parecer
+            document.getElementById('newStatus').addEventListener('change', function() {
+                const parecerDiv = document.getElementById('parecerDiv');
+                if (this.value === 'Finalizado') {
+                    parecerDiv.style.display = 'block';
+                    document.getElementById('newParecer').required = true;
+                } else {
+                    parecerDiv.style.display = 'none';
+                    document.getElementById('newParecer').required = false;
+                    document.getElementById('newParecer').value = '';
+                }
+            });
+        }
+
+        function closeModal() {
+            const modal = document.querySelector('.fixed.inset-0');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        function createNewSAC(event) {
+            event.preventDefault();
+            
+            const cliente = document.getElementById('newCliente').value.trim().toUpperCase();
+            const tipo = document.getElementById('newTipo').value;
+            const data = document.getElementById('newData').value;
+            const status = document.getElementById('newStatus').value;
+            const parecer = document.getElementById('newParecer').value || null;
+            
+            if (!cliente || !tipo || !data || !status) {
+                alert('Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+            
+            // Gerar novo ID SAC
+            const maxId = Math.max(...manifestacoes.map(m => parseInt(m.id)));
+            const newId = (maxId + 1).toString();
+            
+            // Calcular prazo (2 dias úteis após a abertura)
+            const dataAbertura = new Date(data);
+            const prazoDate = new Date(dataAbertura);
+            prazoDate.setDate(prazoDate.getDate() + 2);
+            const prazo = prazoDate.toISOString().split('T')[0];
+            
+            // Criar novo SAC
+            const newSAC = {
+                id: newId,
+                cliente: cliente,
+                tipo: tipo,
+                departamento: 'geral',
+                status: status,
+                data: data,
+                prazo: prazo,
+                parecer: parecer
+            };
+            
+            // Adicionar aos dados
+            manifestacoes.push(newSAC);
+            
+            // Fechar modal
+            closeModal();
+            
+            // Mostrar notificação
+            showNotification(`SAC ${newId} criado com sucesso!`, 'success');
+            
+            // Atualizar dados se estivermos na aba de gestão
+            if (currentTab === 'management') {
+                applyFilters();
+            }
+        }
+
+        // Funções de relatório e exportação Excel
+        function generateExcelReport() {
+            const period = document.getElementById('reportPeriod').value;
+            const status = document.getElementById('reportStatus').value;
+            const type = document.getElementById('reportType').value;
+            const format = document.getElementById('reportFormat').value;
+            
+            // Filtrar dados baseado nos critérios
+            let reportData = getFilteredReportData(period, status, type);
+            
+            if (reportData.length === 0) {
+                alert('Nenhum dado encontrado para os filtros selecionados.');
+                return;
+            }
+            
+            // Gerar Excel baseado no formato
+            switch (format) {
+                case 'detailed':
+                    generateDetailedReport(reportData);
+                    break;
+                case 'summary':
+                    generateSummaryReport(reportData);
+                    break;
+                case 'performance':
+                    generatePerformanceReport(reportData);
+                    break;
+                case 'sla':
+                    generateSLAReport(reportData);
+                    break;
+            }
+        }
+        
+        function getFilteredReportData(period, status, type) {
+            let filtered = [...manifestacoes];
+            
+            // Filtrar por período
+            if (period !== 'year-to-date') {
+                const now = new Date();
+                let startDate, endDate;
+                
+                switch (period) {
+                    case 'current-month':
+                        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                        break;
+                    case 'last-month':
+                        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+                        break;
+                    case 'last-3-months':
+                        startDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+                        endDate = now;
+                        break;
+                    case 'custom':
+                        const customStart = document.getElementById('startDate').value;
+                        const customEnd = document.getElementById('endDate').value;
+                        if (customStart && customEnd) {
+                            startDate = new Date(customStart);
+                            endDate = new Date(customEnd);
+                        }
+                        break;
+                }
+                
+                if (startDate && endDate) {
+                    filtered = filtered.filter(m => {
+                        const dataM = new Date(m.data);
+                        return dataM >= startDate && dataM <= endDate;
+                    });
+                }
+            }
+            
+            // Filtrar por status
+            if (status !== 'all') {
+                filtered = filtered.filter(m => m.status === status);
+            }
+            
+            // Filtrar por tipo
+            if (type !== 'all') {
+                filtered = filtered.filter(m => m.tipo === type);
+            }
+            
+            return filtered;
+        }
+        
+        function generateDetailedReport(data) {
+            const wb = XLSX.utils.book_new();
+            
+            // Aba 1: Dados Detalhados
+            const wsData = [];
+            wsData.push(['ID SAC', 'Cliente', 'Tipo', 'Status', 'Data Abertura', 'Prazo', 'Data Parecer', 'Dias em Aberto', 'SLA Cumprido']);
+            
+            data.forEach(sac => {
+                const dataAbertura = new Date(sac.data);
+                const dataPrazo = new Date(sac.prazo);
+                const dataParecer = sac.parecer ? new Date(sac.parecer) : null;
+                const diasAberto = dataParecer ? 
+                    Math.ceil((dataParecer - dataAbertura) / (1000 * 60 * 60 * 24)) :
+                    Math.ceil((new Date() - dataAbertura) / (1000 * 60 * 60 * 24));
+                const slaCumprido = dataParecer ? (dataParecer <= dataPrazo ? 'Sim' : 'Não') : 'Pendente';
+                
+                wsData.push([
+                    sac.id,
+                    sac.cliente,
+                    sac.tipo,
+                    sac.status,
+                    dataAbertura.toLocaleDateString('pt-BR'),
+                    dataPrazo.toLocaleDateString('pt-BR'),
+                    dataParecer ? dataParecer.toLocaleDateString('pt-BR') : 'Pendente',
+                    diasAberto,
+                    slaCumprido
+                ]);
+            });
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Dados Detalhados');
+            
+            // Aba 2: Resumo por Status
+            const statusSummary = {};
+            data.forEach(sac => {
+                statusSummary[sac.status] = (statusSummary[sac.status] || 0) + 1;
+            });
+            
+            const wsSummary = [];
+            wsSummary.push(['Status', 'Quantidade', 'Percentual']);
+            Object.entries(statusSummary).forEach(([status, count]) => {
+                wsSummary.push([status, count, ((count / data.length) * 100).toFixed(1) + '%']);
+            });
+            
+            const ws2 = XLSX.utils.aoa_to_sheet(wsSummary);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Resumo por Status');
+            
+            // Salvar arquivo
+            const fileName = `Relatorio_SAC_Detalhado_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showNotification('Relatório detalhado gerado com sucesso!', 'success');
+        }
+        
+        function generateSummaryReport(data) {
+            const wb = XLSX.utils.book_new();
+            
+            // Resumo Executivo
+            const summary = [];
+            summary.push(['RELATÓRIO EXECUTIVO SAC & OUVIDORIA', '', '', '']);
+            summary.push(['Período:', getPeriodDescription(), '', '']);
+            summary.push(['Data de Geração:', new Date().toLocaleDateString('pt-BR'), '', '']);
+            summary.push(['', '', '', '']);
+            
+            // Métricas principais
+            const total = data.length;
+            const finalizados = data.filter(m => m.status === 'Finalizado').length;
+            const atrasados = data.filter(m => m.status === 'Atrasado').length;
+            const pendentes = data.filter(m => m.status === 'Pendente').length;
+            
+            summary.push(['MÉTRICAS PRINCIPAIS', '', '', '']);
+            summary.push(['Total de SACs:', total, '', '']);
+            summary.push(['Finalizados:', finalizados, `${((finalizados/total)*100).toFixed(1)}%`, '']);
+            summary.push(['Atrasados:', atrasados, `${((atrasados/total)*100).toFixed(1)}%`, '']);
+            summary.push(['Pendentes:', pendentes, `${((pendentes/total)*100).toFixed(1)}%`, '']);
+            summary.push(['Taxa de Resolução:', `${((finalizados/total)*100).toFixed(1)}%`, '', '']);
+            summary.push(['', '', '', '']);
+            
+            // Por tipo
+            const tipoCount = {};
+            data.forEach(sac => {
+                tipoCount[sac.tipo] = (tipoCount[sac.tipo] || 0) + 1;
+            });
+            
+            summary.push(['DISTRIBUIÇÃO POR TIPO', '', '', '']);
+            Object.entries(tipoCount).forEach(([tipo, count]) => {
+                summary.push([tipo, count, `${((count/total)*100).toFixed(1)}%`, '']);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(summary);
+            XLSX.utils.book_append_sheet(wb, ws, 'Resumo Executivo');
+            
+            const fileName = `Relatorio_SAC_Resumo_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showNotification('Resumo executivo gerado com sucesso!', 'success');
+        }
+        
+        function generatePerformanceReport(data) {
+            const wb = XLSX.utils.book_new();
+            
+            // Análise de Performance por Mês
+            const monthlyData = {};
+            data.forEach(sac => {
+                const month = sac.data.substring(0, 7); // YYYY-MM
+                if (!monthlyData[month]) {
+                    monthlyData[month] = { total: 0, finalizados: 0, atrasados: 0, pendentes: 0 };
+                }
+                monthlyData[month].total++;
+                monthlyData[month][sac.status.toLowerCase()]++;
+            });
+            
+            const performanceData = [];
+            performanceData.push(['Mês', 'Total', 'Finalizados', 'Atrasados', 'Pendentes', 'Taxa Resolução', 'Performance']);
+            
+            Object.entries(monthlyData).forEach(([month, stats]) => {
+                const taxaResolucao = ((stats.finalizados / stats.total) * 100).toFixed(1);
+                const performance = stats.finalizados > stats.atrasados ? 'Boa' : 'Precisa Melhorar';
+                
+                performanceData.push([
+                    month,
+                    stats.total,
+                    stats.finalizados,
+                    stats.atrasados,
+                    stats.pendentes,
+                    taxaResolucao + '%',
+                    performance
+                ]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(performanceData);
+            XLSX.utils.book_append_sheet(wb, ws, 'Performance Mensal');
+            
+            const fileName = `Relatorio_SAC_Performance_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showNotification('Relatório de performance gerado com sucesso!', 'success');
+        }
+        
+        function generateSLAReport(data) {
+            const wb = XLSX.utils.book_new();
+            
+            const slaData = [];
+            slaData.push(['ID SAC', 'Cliente', 'Tipo', 'Data Abertura', 'Prazo', 'Data Finalização', 'Dias Úteis', 'SLA', 'Status SLA']);
+            
+            data.forEach(sac => {
+                const dataAbertura = new Date(sac.data);
+                const dataPrazo = new Date(sac.prazo);
+                const dataFinalizacao = sac.parecer ? new Date(sac.parecer) : null;
+                
+                let diasUteis = 0;
+                let statusSLA = 'Pendente';
+                
+                if (dataFinalizacao) {
+                    diasUteis = Math.ceil((dataFinalizacao - dataAbertura) / (1000 * 60 * 60 * 24));
+                    statusSLA = dataFinalizacao <= dataPrazo ? 'Dentro do Prazo' : 'Fora do Prazo';
+                } else if (new Date() > dataPrazo) {
+                    statusSLA = 'Atrasado';
+                    diasUteis = Math.ceil((new Date() - dataAbertura) / (1000 * 60 * 60 * 24));
+                }
+                
+                slaData.push([
+                    sac.id,
+                    sac.cliente,
+                    sac.tipo,
+                    dataAbertura.toLocaleDateString('pt-BR'),
+                    dataPrazo.toLocaleDateString('pt-BR'),
+                    dataFinalizacao ? dataFinalizacao.toLocaleDateString('pt-BR') : 'Pendente',
+                    diasUteis,
+                    '2 dias úteis',
+                    statusSLA
+                ]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(slaData);
+            XLSX.utils.book_append_sheet(wb, ws, 'Análise SLA');
+            
+            const fileName = `Relatorio_SAC_SLA_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showNotification('Relatório SLA gerado com sucesso!', 'success');
+        }
+        
+        function quickReport(type) {
+            const today = new Date();
+            let data = [];
+            
+            switch (type) {
+                case 'today':
+                    const todayStr = today.toISOString().split('T')[0];
+                    data = manifestacoes.filter(m => m.data === todayStr);
+                    break;
+                case 'week':
+                    const weekStart = new Date(today);
+                    weekStart.setDate(today.getDate() - today.getDay());
+                    data = manifestacoes.filter(m => new Date(m.data) >= weekStart);
+                    break;
+                case 'overdue':
+                    data = manifestacoes.filter(m => m.status === 'Atrasado');
+                    break;
+            }
+            
+            if (data.length === 0) {
+                alert('Nenhum dado encontrado para este relatório rápido.');
+                return;
+            }
+            
+            generateDetailedReport(data);
+        }
+        
+        function previewReport() {
+            const period = document.getElementById('reportPeriod').value;
+            const status = document.getElementById('reportStatus').value;
+            const type = document.getElementById('reportType').value;
+            const format = document.getElementById('reportFormat').value;
+            
+            const data = getFilteredReportData(period, status, type);
+            
+            if (data.length === 0) {
+                document.getElementById('reportPreview').textContent = 'Nenhum dado encontrado para os filtros selecionados.';
+                return;
+            }
+            
+            document.getElementById('reportPreview').textContent = `${data.length} registros encontrados para o relatório ${format}`;
+            
+            // Mostrar preview
+            const previewSection = document.getElementById('reportPreviewSection');
+            const previewContent = document.getElementById('reportPreviewContent');
+            
+            let previewHTML = '<table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-50"><tr>';
+            previewHTML += '<th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">ID</th>';
+            previewHTML += '<th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>';
+            previewHTML += '<th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>';
+            previewHTML += '<th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>';
+            previewHTML += '<th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Data</th>';
+            previewHTML += '</tr></thead><tbody class="bg-white divide-y divide-gray-200">';
+            
+            data.slice(0, 10).forEach(sac => {
+                const statusClass = sac.status === 'Finalizado' ? 'bg-green-100 text-green-800' :
+                                   sac.status === 'Atrasado' ? 'bg-red-100 text-red-800' :
+                                   'bg-orange-100 text-orange-800';
+                
+                previewHTML += '<tr>';
+                previewHTML += `<td class="px-3 py-2 text-xs">${sac.id}</td>`;
+                previewHTML += `<td class="px-3 py-2 text-xs">${sac.cliente}</td>`;
+                previewHTML += `<td class="px-3 py-2 text-xs">${sac.tipo}</td>`;
+                previewHTML += `<td class="px-3 py-2"><span class="px-2 py-1 text-xs rounded-full ${statusClass}">${sac.status}</span></td>`;
+                previewHTML += `<td class="px-3 py-2 text-xs">${new Date(sac.data).toLocaleDateString('pt-BR')}</td>`;
+                previewHTML += '</tr>';
+            });
+            
+            if (data.length > 10) {
+                previewHTML += `<tr><td colspan="5" class="px-3 py-2 text-xs text-gray-500 text-center">... e mais ${data.length - 10} registros</td></tr>`;
+            }
+            
+            previewHTML += '</tbody></table>';
+            previewContent.innerHTML = previewHTML;
+            previewSection.style.display = 'block';
+        }
+        
+        function getPeriodDescription() {
+            const period = document.getElementById('reportPeriod').value;
+            switch (period) {
+                case 'current-month': return 'Mês Atual';
+                case 'last-month': return 'Mês Anterior';
+                case 'last-3-months': return 'Últimos 3 Meses';
+                case 'year-to-date': return 'Ano até Agora';
+                case 'custom': return 'Período Personalizado';
+                default: return period;
+            }
+        }
+        
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
+            }`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        function exportReport(type) {
+            quickReport(type);
+        }
+
+        function exportFilteredData() {
+            if (filteredData.length === 0) {
+                alert('Nenhum dado filtrado para exportar.');
+                return;
+            }
+            generateDetailedReport(filteredData);
+        }
+
+        function sortTable(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'asc';
+            }
+            
+            filteredData.sort((a, b) => {
+                let aVal = a[column] || '';
+                let bVal = b[column] || '';
+                
+                if (column === 'data' || column === 'prazo' || column === 'parecer') {
+                    aVal = new Date(aVal);
+                    bVal = new Date(bVal);
+                }
+                
+                if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+                if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+            
+            // Atualizar ícones
+            document.querySelectorAll('[id^="sortIcon-"]').forEach(icon => {
+                icon.textContent = '↕️';
+            });
+            document.getElementById(`sortIcon-${column}`).textContent = sortDirection === 'asc' ? '↑' : '↓';
+            
+            updateTable();
+        }
+
+        // Inicialização dos gráficos
+        function initCharts() {
+            // Gráfico de evolução mensal
+            const ctx1 = document.getElementById('overviewChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai'],
+                    datasets: [{
+                        label: 'Total SACs',
+                        data: [100, 85, 90, 108, 73],
+                        borderColor: '#6C2B4B',
+                        backgroundColor: 'rgba(108, 43, 75, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Finalizados',
+                        data: [80, 65, 70, 85, 37],
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    }, {
+                        label: 'Atrasados',
+                        data: [20, 20, 20, 23, 36],
+                        borderColor: '#EF4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { 
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                font: { size: 10 }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: { font: { size: 10 } }
+                        },
+                        x: {
+                            ticks: { font: { size: 10 } }
+                        }
+                    },
+                    elements: {
+                        point: { radius: 4, hoverRadius: 6 }
+                    }
+                }
+            });
+
+            // Gráfico mensal detalhado
+            const ctx2 = document.getElementById('monthlyDetailChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'],
+                    datasets: [{
+                        label: 'Finalizados',
+                        data: [10, 12, 8, 7],
+                        backgroundColor: '#10B981'
+                    }, {
+                        label: 'Atrasados',
+                        data: [8, 9, 10, 9],
+                        backgroundColor: '#EF4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // Gráfico de comparativo com metas
+            const ctx3 = document.getElementById('goalsComparisonChart').getContext('2d');
+            new Chart(ctx3, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Atingido', 'Restante'],
+                    datasets: [{
+                        data: [73.9, 26.1],
+                        backgroundColor: ['#10B981', '#E5E7EB']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            updateLastUpdate();
+            updateDashboardData();
+            filteredData = [...manifestacoes];
+            applyFilters();
+            initCharts();
+            
+            // Event listener para mostrar/ocultar período personalizado
+            document.getElementById('reportPeriod').addEventListener('change', function() {
+                const customPeriod = document.getElementById('customPeriod');
+                if (this.value === 'custom') {
+                    customPeriod.style.display = 'grid';
+                } else {
+                    customPeriod.style.display = 'none';
+                }
+            });
+            
+            // Atualizar estatísticas dos relatórios
+            updateReportStats();
+            
+            // Atualizar horário a cada minuto
+            setInterval(updateLastUpdate, 60000);
+        });
+        
+        function updateReportStats() {
+            const total = manifestacoes.length;
+            const finalizados = manifestacoes.filter(m => m.status === 'Finalizado').length;
+            const atrasados = manifestacoes.filter(m => m.status === 'Atrasado').length;
+            
+            document.getElementById('reportTotalSACs').textContent = total;
+            document.getElementById('reportFinalizados').textContent = finalizados;
+            document.getElementById('reportAtrasados').textContent = atrasados;
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'983be905c20af19e',t:'MTc1ODY1MDA5Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
